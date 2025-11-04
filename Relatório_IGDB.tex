@@ -1,0 +1,197 @@
+% -*- coding: utf-8 -*-
+\documentclass[12pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{float}
+\usepackage{helvet} 
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{ragged2e} 
+\geometry{
+    left=4cm,
+    right=4cm,
+    top=3cm,
+    bottom=2cm
+}
+\setlength{\parskip}{0pt}      % remove espaçamento extra entre parágrafos
+\setlength{\parindent}{1.2em}  
+\linespread{1.1}               
+\sloppy
+% ================================================
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large FACULDADE DE TECNOLOGIA DA BAIXADA SANTISTA - FATEC RUBENS LARA}\par
+  \vspace{0.6cm}
+  {\large CIÊNCIA DE DADOS}\par
+  \vspace{3cm}
+  {\Huge\bfseries Análise de Similaridade de Summaries (IGDB)}\par
+  \vspace{2.0cm}
+
+  {\large \textbf{Autor:} Lucas Murinelly Feliciano}\par
+  \vspace{0.3cm}
+  {\large \textbf{Disciplina:} Álgebra Linear}\par
+  \vspace{0.3cm}
+  {\large \textbf{Semestre:} 2\textsuperscript{o} Semestre de 2025}\par
+
+  \vfill
+  {\large Santos - SP}\par
+  {\large 2025}\par
+\end{titlepage}
+
+\pagenumbering{arabic}
+\justifying
+
+\section{Descrição do dataset}
+O conjunto de dados utilizado neste trabalho foi extraído do \textit{Internet Game Database (IGDB)}, uma base amplamente reconhecida por sua abrangência e precisão. Após sua aquisição pela empresa Amazon, o IGDB consolidou-se como uma das principais fontes de metadados sobre jogos digitais, reunindo informações detalhadas sobre títulos, gêneros, plataformas e resumos descritivos.
+
+O arquivo empregado, denominado \texttt{data\_200K.csv}, contém aproximadamente 200 mil registros de jogos, disponibilizados em formato CSV e em idioma inglês. Dentre os diversos campos disponíveis, o estudo faz uso apenas de duas colunas essenciais:
+
+\vspace{0.3cm}
+\begin{flushleft}
+\textbf{Name:} Contém o nome do jogo.\\[0.3cm]
+\textbf{Summary:} Contém uma sinopse textual descrevendo a narrativa ou a mecânica do jogo.
+\end{flushleft}
+\vspace{0.3cm}
+
+Apesar da simplicidade estrutural, o volume elevado de dados poderia afetar o desempenho computacional. Assim, foi adotada uma amostra de aproximadamente 15.000 registros para garantir equilíbrio entre representatividade e eficiência no processamento.
+
+\section{Contextualização do estudo}
+O presente estudo tem como objetivo identificar jogos com descrições textuais semanticamente semelhantes a uma consulta fornecida pelo usuário. A metodologia baseia-se em técnicas de Processamento de Linguagem Natural (PLN), utilizando o modelo TF-IDF (\textit{Term Frequency – Inverse Document Frequency}) para transformar textos em representações numéricas e a métrica de similaridade cosseno para medir a proximidade entre essas representações vetoriais.
+
+A abordagem é amplamente utilizada em sistemas de recomendação, análise de conteúdo e busca semântica, pois permite mensurar a relação de contexto entre textos com diferentes estruturas linguísticas.
+
+\section{Explicação do código}
+O código implementado em Python segue uma estrutura modular composta por seis blocos principais. A seguir são detalhadas suas funções com as figuras correspondentes.
+
+\begin{enumerate}
+  \item \textbf{Leitura e filtragem do dataset:} O script carrega o arquivo CSV com \verb|pandas.read_csv| e filtra apenas os registros cujo campo \verb|summary| não é nulo, assegurando que apenas descrições válidas sejam processadas.
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{print1.png}
+    \caption{Carregamento e filtragem do dataset.}
+  \end{figure}
+
+  \item \textbf{Vetorizar summaries:} Utiliza-se o \verb|TfidfVectorizer(stop_words="english", max_features=15000)| para transformar cada resumo em um vetor numérico. O parâmetro \verb|max_features| limita o vocabulário às 15.000 features mais informativas.
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{print2.png}
+    \caption{Transformação dos textos em vetores TF-IDF.}
+  \end{figure}
+
+  \item \textbf{Cálculo da similaridade:} A query é convertida ao mesmo espaço vetorial e comparada com todos os vetores do corpus por meio de \verb|cosine_similarity|. O resultado é um vetor de escores de similaridade para cada documento.
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{print3.png}
+    \caption{Cálculo da similaridade cosseno entre a query e o corpus.}
+  \end{figure}
+
+  \item \textbf{Cálculo dos ângulos:} Cada escore de similaridade $s$ é numericamente clipado com \verb|s = max(-1.0, min(1.0, s))| e convertido via \verb|math.acos(s)| para radianos, em seguida transformado para graus multiplicando por $180/\pi$. Essa conversão fornece uma interpretação geométrica intuitiva da proximidade vetorial.
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{print4.png}
+    \caption{Cálculo dos ângulos e conversão para graus.}
+  \end{figure}
+
+  \item \textbf{Exibição dos resultados no console:} O script ordena os escores, seleciona o top-K e imprime no console cada registro com o formato: rank, nome do jogo, similaridade (três casas decimais), ângulo (rad e \textdegree) e trecho do summary (limitado a 150–200 caracteres).
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{print5.png}
+    \caption{Saída formatada com top-10 resultados.}
+  \end{figure}
+
+  \item \textbf{Exemplo de uso:} O script possui um bloco \verb|if __name__ == "__main__"| que demonstra como invocar a função principal \verb|buscar_jogos_similares| e exibir os resultados.
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{print6.png}
+    \caption{Execução do script principal.}
+  \end{figure}
+\end{enumerate}
+
+\section{Análise dos resultados obtidos}
+A consulta utilizada foi:
+\begin{quote}
+\textbf{\textit{"A post-apocalyptic open-world RPG where you explore and fight mutants."}}
+\end{quote}
+
+Os dez jogos mais semelhantes encontrados foram:
+
+\begin{verbatim}
+1) The Dark - Similaridade: 0.512
+2) Ashworld - Similaridade: 0.500
+3) The Drowning - Similaridade: 0.495
+4) TeeJay RPG 2: Blame All - Similaridade: 0.492
+5) In The Name Of Freedom: Black Apocalypse - Similaridade: 0.492
+6) Apocalyptic Vibes - Similaridade: 0.489
+7) Zombodrive - Similaridade: 0.463
+8) Survival: Postapocalypse Now - Similaridade: 0.463
+9) Ashes of Oahu - Similaridade: 0.460
+10) Society - Similaridade: 0.457
+\end{verbatim}
+
+\section{Análise dos ângulos de similaridade}
+\begin{longtable}{lccc}
+\toprule
+Rank & Similaridade (cosine) & Ângulo (rad) & Ângulo (\textdegree) \\
+\midrule
+1 & 0.512 & 1.0332 & 59.20\textdegree \\
+2 & 0.500 & 1.0467 & 59.97\textdegree \\
+3 & 0.495 & 1.0530 & 60.33\textdegree \\
+4 & 0.492 & 1.0561 & 60.51\textdegree \\
+5 & 0.492 & 1.0562 & 60.52\textdegree \\
+6 & 0.489 & 1.0593 & 60.70\textdegree \\
+7 & 0.463 & 1.0890 & 62.39\textdegree \\
+8 & 0.463 & 1.0893 & 62.41\textdegree \\
+9 & 0.460 & 1.0928 & 62.61\textdegree \\
+10 & 0.457 & 1.0957 & 62.78\textdegree \\
+\bottomrule
+\caption{Conversão de similaridade para ângulo (radianos e graus) com \texttt{max\_features = 15000}.}
+\end{longtable}
+
+\subsection*{Interpretação detalhada dos resultados}
+A query descreve um \textbf{RPG de mundo aberto pós-apocalíptico com combate a mutantes}, o que envolve conceitos de sobrevivência, destruição global, ação e exploração em ambientes hostis. Esses elementos são semanticamente representados nas palavras-chave “post-apocalyptic”, “RPG”, “explore” e “mutants”.
+
+A seguir, interpreta-se o motivo da similaridade para cada jogo listado:
+
+\begin{itemize}
+    \item \textbf{The Dark} — Apresenta ambientação sombria e narrativa centrada em um protagonista que enfrenta entidades deformadas. O uso de termos relacionados à “escuridão”, “sobrevivência” e “monstros” aproxima semanticamente o texto da query.
+    \item \textbf{Ashworld} — Descreve um cenário desértico e pós-apocalíptico, com ênfase em exploração e combate a gangues mutantes. A coincidência de temas (“explore”, “fight”, “post-apocalyptic”) explica o alto índice de similaridade.
+    \item \textbf{The Drowning} — Possui narrativa de sobrevivência em um mundo devastado por forças sobrenaturais. Embora não mencione mutantes diretamente, compartilha o mesmo campo semântico de isolamento e perigo ambiental.
+    \item \textbf{TeeJay RPG 2: Blame All} — Contém mecânicas de RPG e enredo baseado em batalhas e progressão de personagem, refletindo correspondência estrutural com o gênero citado na query.
+    \item \textbf{In The Name Of Freedom: Black Apocalypse} — O termo “Apocalypse” e a temática de resistência em ambiente pós-guerra fortalecem a correlação semântica com o contexto apocalíptico descrito.
+    \item \textbf{Apocalyptic Vibes} — O título e resumo explicitamente abordam um universo apocalíptico. Essa sobreposição direta de vocabulário (“apocalyptic”) explica a alta proximidade vetorial.
+    \item \textbf{Zombodrive} — A presença de “zombies” e “survival” remete à ideia de mutantes hostis e necessidade de sobrevivência, capturando o mesmo núcleo semântico da query.
+    \item \textbf{Survival: Postapocalypse Now} — Literalmente contém os termos “survival” e “postapocalypse”, resultando em uma correspondência quase direta com a consulta original.
+    \item \textbf{Ashes of Oahu} — Narra a reconstrução de uma sociedade após catástrofe global, incluindo combate e exploração, o que o aproxima conceitualmente do enredo da query.
+    \item \textbf{Society} — Embora mais abstrato, contém elementos de colapso social e luta pela sobrevivência, permitindo certa correlação semântica residual com o contexto geral.
+\end{itemize}
+
+Os ângulos entre 59° e 63° representam proximidade semântica moderada, indicando que todos os jogos compartilham temas comuns — destruição, sobrevivência e ação —, ainda que com variação na densidade lexical e foco narrativo.
+
+\subsection*{Síntese interpretativa geral}
+De modo agregado, observa-se que os títulos mais bem ranqueados pertencem a um mesmo domínio narrativo: o do \textbf{pós-apocalipse interativo}, em que a \textbf{exploração} e o \textbf{combate} figuram como eixos centrais da experiência de jogo. A convergência lexical em torno de termos como “apocalypse”, “survival”, “mutants” e “freedom” indica que o modelo TF-IDF foi eficaz em capturar a dimensão temática mais recorrente da consulta original.
+
+Além disso, a consistência angular entre os resultados evidencia uma coerência semântica estável no espaço vetorial: os jogos não apenas compartilham palavras semelhantes, mas também estruturas narrativas e conceituais equivalentes. Isso demonstra que a representação vetorial foi capaz de transcender a simples contagem de termos, refletindo proximidade contextual e de gênero — um indício de que o método é adequado para análise semântica em acervos de descrições textuais complexas como as da base IGDB.
+
+\section{Conclusão}
+A configuração com \verb|max_features = 15000| apresentou resultados semanticamente consistentes e estáveis. Valores menores (como 5000) simplificavam o vocabulário — reduzindo a expressividade semântica, enquanto valores maiores (como 30000) introduziam ruído lexical que diluía a coerência dos vetores.
+
+O intervalo angular (59\textdegree{}–63\textdegree{}) indica alta correlação temática entre os jogos analisados e a query original. A representação geométrica via ângulos permite visualizar de forma intuitiva a proximidade textual: quanto menor o ângulo, maior a similaridade semântica entre os textos.
+\clearpage
+\begingroup
+\let\clearpage\relax
+\endgroup
+\end{document}
+
